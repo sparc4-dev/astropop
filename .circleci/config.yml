@@ -15,6 +15,72 @@ jobs:
       - store_artifacts:
           path: dist
           destination: python-packages
+      - run:
+          name: Update pull request artifact comment
+          when: always
+          command: |
+            if [ -z "${CIRCLE_PR_NUMBER:-}" ] && [ -n "${CIRCLE_PULL_REQUEST:-}" ]; then
+              CIRCLE_PR_NUMBER="${CIRCLE_PULL_REQUEST##*/}"
+              export CIRCLE_PR_NUMBER
+            fi
+            if [ -z "${CIRCLE_PR_NUMBER:-}" ]; then
+              echo "Not a pull request build; skipping PR comment."
+              exit 0
+            fi
+            if [ -z "${GITHUB_TOKEN:-}" ]; then
+              echo "GITHUB_TOKEN is not configured; skipping PR comment."
+              exit 0
+            fi
+            python3 - <<'PY'
+            import json
+            import os
+            import urllib.request
+
+            owner = os.environ["CIRCLE_PROJECT_USERNAME"]
+            repo = os.environ["CIRCLE_PROJECT_REPONAME"]
+            issue = os.environ["CIRCLE_PR_NUMBER"]
+            marker = "<!-- astropop-circleci-wheel-artifacts -->"
+            build_url = os.environ["CIRCLE_BUILD_URL"]
+            body = (
+                f"{marker}\n"
+                "Python wheel and source distribution artifacts:\n"
+                f"[View build and download artifacts]({build_url}#artifacts)"
+            )
+            headers = {
+                "Accept": "application/vnd.github+json",
+                "Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}",
+                "X-GitHub-Api-Version": "2022-11-28",
+                "User-Agent": "astropop-circleci",
+            }
+
+            def request(method, url, payload=None):
+                data = None if payload is None else json.dumps(payload).encode()
+                req = urllib.request.Request(url, data=data, method=method, headers=headers)
+                with urllib.request.urlopen(req) as response:
+                    return json.load(response)
+
+            api = f"https://api.github.com/repos/{owner}/{repo}"
+            comments = request(
+                "GET",
+                f"{api}/issues/{issue}/comments?per_page=100",
+            )
+            existing = next(
+                (comment for comment in comments if marker in (comment.get("body") or "")),
+                None,
+            )
+            if existing:
+                request(
+                    "PATCH",
+                    f"{api}/issues/comments/{existing['id']}",
+                    {"body": body},
+                )
+            else:
+                request(
+                    "POST",
+                    f"{api}/issues/{issue}/comments",
+                    {"body": body},
+                )
+            PY
 
 workflows:
   pr-wheel-artifacts:
