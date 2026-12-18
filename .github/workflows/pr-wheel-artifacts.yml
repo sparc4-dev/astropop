@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  checks: write
 
 concurrency:
   group: pr-wheels-${{ github.event.pull_request.number }}
@@ -55,3 +56,23 @@ jobs:
 
           Artifact name: \`astropop-pr-${PR_NUMBER}\`
           EOF
+
+      - name: Add artifact link to pull request checks
+        uses: actions/github-script@v8
+        env:
+          ARTIFACT_URL: ${{ steps.artifacts.outputs.artifact-url }}
+        with:
+          script: |
+            await github.rest.checks.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              name: "Wheel artifacts",
+              head_sha: context.payload.pull_request.head.sha,
+              status: "completed",
+              conclusion: "success",
+              details_url: process.env.ARTIFACT_URL,
+              output: {
+                title: "Python wheel and source distribution artifacts",
+                summary: `[Download wheel and source distribution artifacts](${process.env.ARTIFACT_URL})`
+              }
+            });
