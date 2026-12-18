@@ -1,0 +1,22 @@
+version: 2.1
+
+jobs:
+  build-wheels:
+    docker:
+      - image: cimg/python:3.13
+    steps:
+      - checkout
+      - run:
+          name: Install build frontend
+          command: python -m pip install --upgrade build
+      - run:
+          name: Build wheel and source distribution
+          command: python -m build --wheel --sdist --outdir dist
+      - store_artifacts:
+          path: dist
+          destination: python-packages
+
+workflows:
+  pr-wheel-artifacts:
+    jobs:
+      - build-wheels
