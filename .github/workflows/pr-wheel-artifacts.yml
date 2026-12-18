@@ -40,3 +40,18 @@ jobs:
           path: dist/*
           if-no-files-found: error
           retention-days: 14
+
+      - name: Add artifact link to job summary
+        env:
+          ARTIFACT_URL: ${{ steps.artifacts.outputs.artifact-url }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<EOF
+          ## Python wheel artifacts
+
+          Pull request: #${PR_NUMBER}
+
+          [Download wheel and source distribution artifacts](${ARTIFACT_URL})
+
+          Artifact name: \`astropop-pr-${PR_NUMBER}\`
+          EOF
