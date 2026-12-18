@@ -34,7 +34,7 @@ jobs:
 
       - name: Upload wheel artifacts
         id: artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: astropop-pr-${{ github.event.pull_request.number }}
           path: dist/*
