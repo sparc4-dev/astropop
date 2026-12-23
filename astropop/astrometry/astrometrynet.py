@@ -36,8 +36,8 @@ from ..logger import logger
 from ..py_utils import run_command, check_number
 
 
-__all__ = ['AstrometrySolver', 'solve_astrometry_xy', 'solve_astrometry_image',
-           'solve_astrometry_framedata', 'create_xyls',
+__all__ = ['AstrometryNetWrapper', 'AstrometricSolution', 'solve_astrometry_xy', 'solve_astrometry_image',
+           'solve_astrometry_framedata', 'solve_astrometry_hdu', 'create_xyls',
            'AstrometryNetUnsolvedField', 'SolveFieldCommand']
 
 
@@ -432,7 +432,8 @@ class AstrometricSolution():
 
     Examples
     --------
-    >>> from astropop.astrometry import AstrometricSolution, wcs_from_coords
+    >>> from astropop.astrometry.astrometrynet import AstrometricSolution
+    >>> from astropop.astrometry.manual_wcs import wcs_from_coords
     >>> known = wcs_from_coords(16, 16, 120., -30., 0.34, north='top')
 
     >>> # Wrap a known WCS locally; this does not call Astrometry.net.
@@ -490,7 +491,7 @@ class AstrometricSolution():
         return copy.deepcopy(self._corr)
 
 
-class AstrometrySolver():
+class AstrometryNetWrapper():
     """Solve image or source-list astrometry with a local Astrometry.net command [1]_.
 
     Parameters
@@ -750,7 +751,7 @@ def create_xyls(
     >>> from pathlib import Path
     >>> from tempfile import TemporaryDirectory
     >>> from astropy.io import fits
-    >>> from astropop.astrometry import create_xyls
+    >>> from astropop.astrometry.astrometrynet import create_xyls
     >>> with TemporaryDirectory() as directory:
     ...     filename = Path(directory) / 'sources.xyls'
     ...     # Positions are already one-based FITS pixels; rows sort by flux.
@@ -830,7 +831,7 @@ def solve_astrometry_xy(
         fname = os.path.join(tmpdir, 'field.xyls')
         create_xyls(fname, x, y, flux, width, height,
                     header=image_header)
-        solver = AstrometrySolver(solve_field=command)
+        solver = AstrometryNetWrapper(solve_field=command)
         options.update({'width': width, 'height': height})
         return solver.solve_field(fname, options=options, **kwargs)
 
@@ -870,7 +871,7 @@ def solve_astrometry_framedata(
         fname = os.path.join(tmpdir, 'field.fits')
         frame.write(fname, no_fits_standard_units=True)
         options = options or {}
-        solver = AstrometrySolver(solve_field=command)
+        solver = AstrometryNetWrapper(solve_field=command)
         return solver.solve_field(fname, options=options, **kwargs)
 
 
@@ -906,7 +907,7 @@ def solve_astrometry_image(
         Astrometric solution of the field.
     """
     options = options or {}
-    solver = AstrometrySolver(solve_field=command)
+    solver = AstrometryNetWrapper(solve_field=command)
     return solver.solve_field(filename, options=options, **kwargs)
 
 
@@ -947,5 +948,5 @@ def solve_astrometry_hdu(
         fname = os.path.join(tmpdir, 'field.fits')
         hdu = fits.PrimaryHDU(hdu.data, header=hdu.header)
         hdu.writeto(fname)
-        solver = AstrometrySolver(solve_field=command)
+        solver = AstrometryNetWrapper(solve_field=command)
         return solver.solve_field(fname, options=options, **kwargs)

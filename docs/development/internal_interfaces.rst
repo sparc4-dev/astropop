@@ -12,6 +12,15 @@ Registration
 .. autoclass:: astropop.image.register._BaseRegister
     :members: compute_transform, register_image, register_framedata, _compute_transform
 
+.. autoclass:: astropop.image.register._SourceRegister
+    :show-inheritance:
+    :members: _centroids, _pairs, _match
+
+.. autoclass:: astropop.image.register.sources._Fit
+
+.. autoclass:: astropop.image.register.transforms.PixelMap
+    :members: inverse
+
 Online catalogs
 ---------------
 
